@@ -166,6 +166,25 @@ final class AeroSpaceClient {
                    completion: completion)
     }
 
+    // The window AeroSpace holds focus on, nil when it has none or the
+    // query fails.
+    func focusedWindowID(completion: @escaping (Int?) -> Void) {
+        guard state == .active, let cmd else {
+            completion(nil)
+            return
+        }
+        cmd.send(args: ["list-windows", "--focused", "--json", "--format", "%{window-id}"]) { result in
+            guard case .success(let answer) = result, answer.exitCode == 0,
+                  let data = answer.stdout.data(using: .utf8),
+                  let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+                  let windowID = rows.first?["window-id"] as? Int else {
+                completion(nil)
+                return
+            }
+            completion(windowID)
+        }
+    }
+
     // True when this workspace matches Cyclist's own recent switch, so the
     // confirming event is not taken for the user's binding. The grace window
     // is generous against event lag; a genuine user switch to the same

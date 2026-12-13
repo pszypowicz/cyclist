@@ -123,12 +123,13 @@ final class WindowFocusTracker {
     // The single current-window authority: what the switcher excludes as
     // "the window the user holds" and whose pid answers "the frontmost
     // app". Fed only by signals this tracker already trusts - the
-    // switcher's commits at intent time, and focus events accepted into
-    // the ranks (same-app focus, an activation storm's first focus, the
-    // didActivate backfill). Suppressed transition noise never touches
-    // it, so during our own navigation the last commit stays
-    // authoritative; a cross-app mouse click lands when its activation
-    // notification does (~0.1-1s). windowID goes nil when the current window
+    // switcher's commits at intent time, the navigators' verified
+    // arrivals, and focus events accepted into the ranks (same-app focus,
+    // an activation storm's first focus, the didActivate backfill).
+    // Suppressed transition noise never touches it, so during our own
+    // navigation the last commit or arrival stays authoritative; a
+    // cross-app mouse click lands when its activation notification does
+    // (~0.1-1s). windowID goes nil when the current window
     // is destroyed or a windowless app was committed; pid survives for
     // the app-level question.
     private(set) var currentWindow: (windowID: Int?, pid: pid_t)?
@@ -140,6 +141,14 @@ final class WindowFocusTracker {
         if let windowID {
             noteFocus(windowID: windowID, source: "commit")
         }
+    }
+
+    // Arrival feed from Space and workspace navigation: the window the
+    // user lands on is known only once the transition is over, and its
+    // own focus event falls inside the navigation suppression.
+    func noteArrival(windowID: Int, pid: pid_t, source: String) {
+        currentWindow = (windowID, pid)
+        noteFocus(windowID: windowID, source: source)
     }
 
     // Called from the switcher right before it activates an app, so the
