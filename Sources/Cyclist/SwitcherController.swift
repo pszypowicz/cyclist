@@ -808,6 +808,7 @@ final class SwitcherController {
         if entry.state == .noWindows || (entry.axWindow == nil && entry.windowID == nil),
            let url = app.bundleURL {
             navigator.cancel()
+            chain.cancelPending()
             recency.noteCommit(app: app, windowID: nil)
             recency.expectActivation(of: app)
             let configuration = NSWorkspace.OpenConfiguration()

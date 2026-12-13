@@ -45,6 +45,9 @@ final class ChainNavigator {
     // must chain from where navigation is already headed, not from the
     // (stale) focused workspace.
     private var pendingWorkspace: (name: String, host: UInt64, expires: Date)?
+    // Invalidates the asynchronous focused-window query of a workspace
+    // arrival once a newer navigation or a switcher commit happened.
+    private var arrivalGeneration = 0
 
     init(navigator: SpaceNavigator, aerospace: AeroSpaceClient, recency: WindowFocusTracker) {
         self.navigator = navigator
@@ -58,6 +61,7 @@ final class ChainNavigator {
     // destination that was never reached.
     func cancelPending() {
         pendingWorkspace = nil
+        arrivalGeneration += 1
     }
 
     // Returns the demo HUD's line for the step it initiated ("workspace 2
@@ -91,24 +95,25 @@ final class ChainNavigator {
         let hudDetail = Settings.demoHud
             ? "\(hudLabel(base, display)) → \(hudLabel(ring[targetIndex], display))" : nil
 
+        arrivalGeneration += 1
         switch ring[targetIndex] {
         case .native(let id):
             pendingWorkspace = nil
             Log.write("chain: \(direction) \(describe(base)) -> space \(id)")
-            let arrival: (() -> Void)? = display.types[id] == 0
-                ? { [weak self] in self?.focusTopUserWindow() }
-                : nil
-            _ = navigator.begin(to: id, onArrival: arrival)
+            _ = navigator.begin(to: id, onArrival: arrivalAction(for: id, display))
 
         case .workspace(let name, let host) where display.current == host && navigator.pendingTarget == nil:
             // Already on the host desktop: a plain workspace switch.
-            // AeroSpace transfers focus itself, so no arrival focus here.
+            // AeroSpace transfers focus itself, so no arrival focus here,
+            // only the record of where focus went.
             pendingWorkspace = (name, host, Date().addingTimeInterval(directSwitchGrace))
             Log.write("chain: \(direction) \(describe(base)) -> workspace \(name)")
             aerospace.switchToWorkspace(name) { [weak self] ok in
                 guard let self, self.pendingWorkspace?.name == name else { return }
                 self.pendingWorkspace = nil
-                if !ok {
+                if ok {
+                    self.noteWorkspaceArrival()
+                } else {
                     Log.write("chain: workspace switch to \(name) failed")
                 }
             }
@@ -133,7 +138,9 @@ final class ChainNavigator {
                 self.aerospace.switchToWorkspace(target, failIfNoop: true) { [weak self] ok in
                     guard let self, self.pendingWorkspace?.name == target else { return }
                     self.pendingWorkspace = nil
-                    if !ok {
+                    if ok {
+                        self.noteWorkspaceArrival()
+                    } else {
                         // Keep the fullscreen-exit guarantee of landing on
                         // something concrete even if the client just died.
                         self.focusTopUserWindow()
@@ -194,11 +201,45 @@ final class ChainNavigator {
         }
         guard display.current != target else { return }
         Log.write("chain: follow \(name) -> space \(target)")
-        // Focus the top window only when landing on a user desktop; a
-        // fullscreen Space already shows its single window.
-        let arrival: (() -> Void)? = display.types[target] == 0
-            ? { [weak self] in self?.focusTopUserWindow() } : nil
-        _ = navigator.begin(to: target, onArrival: arrival)
+        arrivalGeneration += 1
+        _ = navigator.begin(to: target, onArrival: arrivalAction(for: target, display))
+    }
+
+    // What a verified native arrival does. On a user desktop it focuses
+    // the top window, so stepping out of a fullscreen app lands on
+    // something concrete. A fullscreen Space already shows its window and
+    // macOS focuses it, so the arrival only records it.
+    private func arrivalAction(for space: UInt64, _ display: DisplayInfo) -> () -> Void {
+        display.types[space] == 0
+            ? { [weak self] in self?.focusTopUserWindow() }
+            : { [weak self] in self?.noteFullscreenArrival(space: space) }
+    }
+
+    // The arrival's own focus event lands inside the navigation
+    // suppression, so the window is recorded explicitly. The Space's
+    // SkyLight window list, filtered for realness, keeps the toolbar
+    // companion out (it passes the CGWindowList heuristics). In a split
+    // view the front of the two windows wins.
+    private func noteFullscreenArrival(space: UInt64) {
+        let residents = Spaces.realWindows(among: Spaces.windowIDs(inSpace: space))
+        guard let window = CGWindows.real([.optionOnScreenOnly]).first(where: { residents.contains($0.id) }) else {
+            Log.write("chain: no window to record on fullscreen space \(space)")
+            return
+        }
+        Log.write("chain: arrived at fullscreen window \(window.id) pid \(window.pid)")
+        recency.noteArrival(windowID: window.id, pid: window.pid, source: "chain")
+    }
+
+    // AeroSpace focuses a window of the workspace it switched to, and
+    // after a native hop that focus event falls inside the navigation
+    // suppression. AeroSpace knows which window it chose, so ask it.
+    private func noteWorkspaceArrival() {
+        let generation = arrivalGeneration
+        aerospace.focusedWindowID { [weak self] windowID in
+            guard let self, self.arrivalGeneration == generation, let windowID,
+                  let owner = CGWindows.realOwner(of: windowID), owner.isReal else { return }
+            self.recency.noteArrival(windowID: windowID, pid: owner.pid, source: "workspace")
+        }
     }
 
     // Demo-HUD label for a ring stop, in Mission Control's nomenclature:
@@ -353,9 +394,9 @@ final class ChainNavigator {
             return displayBounds.contains(CGPoint(x: window.bounds.midX, y: window.bounds.midY))
         }) else { return }
         Log.write("chain: focus top window \(window.id) pid \(window.pid)")
-        // Ranked explicitly: the makeKey's own focus event lands inside
+        // Recorded explicitly: the makeKey's own focus event lands inside
         // the navigation suppression window and would go unrecorded.
-        recency.noteFocus(windowID: window.id, source: "chain")
+        recency.noteArrival(windowID: window.id, pid: window.pid, source: "chain")
         Spaces.makeKey(pid: window.pid, windowID: window.id)
         // This focuses the top ALREADY-DISPLAYED window, so its workspace is
         // shown and AeroSpace re-tiles nothing on focus - a purged backing
