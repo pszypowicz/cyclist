@@ -276,12 +276,17 @@ final class SwitcherPanel {
     }
 
     // The WindowServer's own record of the panel; AppKit's isVisible can
-    // keep reporting true for a window the server no longer shows.
+    // keep reporting true for a window the server no longer shows. The
+    // lookup takes the window number directly: the description-from-array
+    // variant wants raw CGWindowID values in its array, and an array of
+    // NSNumbers matches no window at all.
     private func isOnScreen() -> Bool {
-        guard panel.windowNumber > 0,
-              let info = CGWindowListCreateDescriptionFromArray(
-                  [NSNumber(value: panel.windowNumber)] as CFArray) as? [[String: Any]],
-              let record = info.first else { return false }
+        let windowNumber = panel.windowNumber
+        guard windowNumber > 0,
+              let info = CGWindowListCopyWindowInfo(
+                  .optionIncludingWindow, CGWindowID(windowNumber)) as? [[String: Any]],
+              let record = info.first,
+              record[kCGWindowNumber as String] as? Int == windowNumber else { return false }
         return record[kCGWindowIsOnscreen as String] as? Bool ?? false
     }
 
