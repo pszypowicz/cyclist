@@ -143,7 +143,8 @@ final class SwitcherController {
             return ShortcutRecorder.shared.consume(keyCode: keyCode, flags: flags)
         }
 
-        let outcome = processKeyDown(keyCode: keyCode, flags: flags)
+        let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+        let outcome = processKeyDown(keyCode: keyCode, flags: flags, isRepeat: isRepeat)
         // Every consumed press is a trigger the demo HUD can announce;
         // the AppKit work is deferred off the tap callback.
         if outcome == .consumed, Settings.demoHud {
@@ -159,7 +160,7 @@ final class SwitcherController {
     // it announces is only known there.
     private enum KeyDownOutcome { case passed, consumed, consumedAnnounced }
 
-    private func processKeyDown(keyCode: Int64, flags: CGEventFlags) -> KeyDownOutcome {
+    private func processKeyDown(keyCode: Int64, flags: CGEventFlags, isRepeat: Bool) -> KeyDownOutcome {
         let backward = flags.contains(.maskShift)
 
         let shortcuts = ShortcutSettings.shared
@@ -225,11 +226,19 @@ final class SwitcherController {
         case upArrowKey where session != nil, kKey where session != nil:
             advanceCurrent(backward: true)
             return .consumed
+        // Destructive keys act once per physical press. Key repeat moves
+        // the selection onto the next row after every quit or close, so a
+        // held Q would otherwise quit one app per repeat. Repeats are still
+        // consumed so they do not reach the focused app.
         case qKey where session != nil:
-            quitSelected()
+            if !isRepeat {
+                quitSelected()
+            }
             return .consumed
         case wKey where session != nil:
-            closeSelectedWindow()
+            if !isRepeat {
+                closeSelectedWindow()
+            }
             return .consumed
         // The binding's modifiers are already down in a session, so with
         // the default binding this is Cmd+, - the platform's settings
