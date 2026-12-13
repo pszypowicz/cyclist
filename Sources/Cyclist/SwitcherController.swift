@@ -119,6 +119,9 @@ final class SwitcherController {
             }
         }
         tap.onInvalidated = { [weak self] in
+            // A dead tap delivers no modifier release, so an open session
+            // could never commit or close on its own.
+            self?.cancel()
             self?.onTapInvalidated?()
         }
         events.onDestroyed.append { [weak self] windowID in
@@ -172,6 +175,15 @@ final class SwitcherController {
             guard Settings.windowSwitcher else { return .passed }
             advanceWindows(backward: backward)
             return .consumed
+        }
+        // A session lives only while its binding's modifiers are held. A
+        // key arriving without them means the release never reached the
+        // tap (a disabled or rebuilt tap drops events), so the session is
+        // stale: end it and handle the key as if no session were open. A
+        // bare q must never quit the selected app.
+        if let session, !Shortcut.normalized(flags).isSuperset(of: requiredModifiers(for: session)) {
+            Log.write("session: binding modifiers not held at keypress; ending stale session")
+            cancel()
         }
         // Space navigation never applies inside an open session - the
         // session keys below must win there even when a Space binding
@@ -244,10 +256,9 @@ final class SwitcherController {
         }
     }
 
-    private func handleFlagsChanged(_ event: CGEvent) {
-        guard let session else { return }
-        // The session lives while every modifier of its binding stays
-        // down; the first one released commits.
+    // The session lives while every modifier of its binding stays down.
+    // Shift only reverses the direction, so it never holds a session open.
+    private func requiredModifiers(for session: Session) -> Shortcut.Modifiers {
         let binding: Shortcut
         switch session {
         case .apps, .pendingApps: binding = ShortcutSettings.shared.switchApps
@@ -256,8 +267,13 @@ final class SwitcherController {
             binding = kind == .apps ? ShortcutSettings.shared.switchApps
                                     : ShortcutSettings.shared.switchWindows
         }
-        let required = binding.modifiers.subtracting(.shift)
-        guard !Shortcut.normalized(event.flags).isSuperset(of: required) else { return }
+        return binding.modifiers.subtracting(.shift)
+    }
+
+    private func handleFlagsChanged(_ event: CGEvent) {
+        guard let session else { return }
+        // The first required modifier released commits.
+        guard !Shortcut.normalized(event.flags).isSuperset(of: requiredModifiers(for: session)) else { return }
         switch session {
         case .pendingApps, .pendingWindows:
             pendingCommits.append((snapshotGeneration, session))
