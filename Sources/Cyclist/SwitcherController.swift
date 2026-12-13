@@ -595,7 +595,9 @@ final class SwitcherController {
     }
 
     // Quit the selected row's app, like native Cmd+Tab's Q: its rows leave
-    // the list and the session continues on whatever remains.
+    // the list and the session continues on whatever remains. Runs on the
+    // key tap callback: the list updates at once, and the quit request
+    // itself is deferred off the callback.
     private func quitSelected() {
         switch session {
         case .apps(let items, let index):
@@ -606,7 +608,7 @@ final class SwitcherController {
                 return
             }
             Log.write("quit: app=\(items[index].appName) pid=\(app.processIdentifier)")
-            app.terminate()
+            DispatchQueue.main.async { app.terminate() }
             let survivors = items.enumerated().filter {
                 $0.element.app.processIdentifier != app.processIdentifier
             }
@@ -620,7 +622,7 @@ final class SwitcherController {
             }
             // Every row belongs to the quit app; nothing left to browse.
             Log.write("quit: app=\(app.localizedName ?? "?") pid=\(app.processIdentifier)")
-            app.terminate()
+            DispatchQueue.main.async { app.terminate() }
             cancel()
         case .pendingApps, .pendingWindows, .empty, nil:
             break
@@ -628,7 +630,8 @@ final class SwitcherController {
     }
 
     // Close just the selected window. Only rows with an AX element can
-    // close - other-Space rows carry no handle to press.
+    // close - other-Space rows carry no handle to press. Like quit, the
+    // list updates on the tap callback and the AX press is deferred.
     private func closeSelectedWindow() {
         switch session {
         case .apps(let items, let index):
@@ -638,7 +641,7 @@ final class SwitcherController {
                 return
             }
             Log.write("close: app=\(entry.appName) wid=\(entry.windowID.map(String.init) ?? "-")")
-            AX.close(element)
+            DispatchQueue.main.async { AX.close(element) }
             var remaining = items
             remaining.remove(at: index)
             if Settings.showAppsWithNoWindow, let windowID = entry.windowID {
@@ -652,7 +655,7 @@ final class SwitcherController {
                 return
             }
             Log.write("close: app=\(app.localizedName ?? "?") wid=\(item.windowID.map(String.init) ?? "-")")
-            AX.close(element)
+            DispatchQueue.main.async { AX.close(element) }
             var remaining = items
             remaining.remove(at: index)
             guard !remaining.isEmpty else {
@@ -797,6 +800,10 @@ final class SwitcherController {
         dismissPanel()
     }
 
+    // Runs on the key tap callback. The session ends here, so the next key
+    // already sees no session, but the activation itself is deferred: it
+    // makes AX and SkyLight calls and posts Space swipes, and none of that
+    // may stall event delivery.
     private func commit() {
         guard let session else { return }
         switch session {
@@ -809,13 +816,16 @@ final class SwitcherController {
         case .apps(let items, let index):
             self.session = nil
             dismissPanel()
-            activate(items[index])
+            let entry = items[index]
+            DispatchQueue.main.async { [weak self] in self?.activate(entry) }
         case .windows(let app, let items, let index):
             self.session = nil
             dismissPanel()
             let item = items[index]
-            focus(app: app, element: item.element, windowID: item.windowID,
-                  spaceID: item.spaceID, workspace: item.aerospaceWorkspace)
+            DispatchQueue.main.async { [weak self] in
+                self?.focus(app: app, element: item.element, windowID: item.windowID,
+                            spaceID: item.spaceID, workspace: item.aerospaceWorkspace)
+            }
         }
     }
 
