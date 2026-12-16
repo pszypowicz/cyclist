@@ -1,37 +1,37 @@
 # Cyclist
 
-A keyboard-driven app switcher for macOS. No thumbnails, no window screenshots - just a list of app icons, names, and window titles you switch between with Cmd+Tab.
+A keyboard-driven app switcher for macOS. It shows no thumbnails and no window screenshots. It shows a list of app icons, names, and window titles, and you switch between them with Cmd+Tab.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.svg">
-    <img src="docs/demo-light.svg" width="830" alt="Hold Cmd to open a vertical text list where every window is its own row, some tagged 'other space'; move the selection to a Safari window that lives in a fullscreen Space, release Cmd, and the display jumps straight to that Space.">
+    <img src="docs/demo-light.svg" width="830" alt="Hold Cmd to open a vertical text list. Every window is its own row, and some rows carry the tag 'other space'. The selection moves to a Safari window in a fullscreen Space. Release Cmd to jump to that Space.">
   </picture>
 </p>
 
 ## What it does
 
-- Replaces the native Cmd+Tab switcher with a vertical, text-only list in most-recently-used app order. Every window gets its own row (`App - Window title`), so two Safari windows are two entries, and within an app the rows are ordered by when you last used each window.
-- A quick Cmd+Tab tap returns to the previous window, wherever it lives - even between two windows of the same app, and even across Spaces or workspaces.
-- Windows in other Spaces (including native fullscreen) get their own rows too. With Screen Recording permission granted their titles are live; without it, each row shows the last title Cyclist saw while that window was visible. Selecting a row jumps straight to that Space.
-- A separate binding (Cmd+`) switches among the windows of the frontmost app in most-recently-used order, including minimized ones and windows in other Spaces (native fullscreen included) - things the native window switcher skips. A quick tap bounces between the app's last two windows.
-- A press that finds nothing to cycle still opens the panel, with one line saying so (`No windows found for Safari`). It closes when you release the binding, or on its own shortly after when the binding was already up. Without it, a press that found nothing looks exactly like a hotkey that never registered.
-- Ctrl+Left/Right walks the native Spaces of the active display (the one holding the menu bar) in Mission Control order - user desktops and fullscreen Spaces alike - instantly and without animation. Arriving on a desktop focuses its top window, so leaving a fullscreen app always lands somewhere concrete.
-- The trackpad's Spaces swipe (three or four fingers, per System Settings > Trackpad > More Gestures) drives that same navigation: Cyclist intercepts the gesture before the Dock sees it and steps instantly instead of playing the animated transition. The system gesture must stay **enabled** - it is what makes macOS emit the gesture events at all. A Settings toggle ("Trackpad swipe navigation") hands the gesture back to macOS at any time.
-- With [AeroSpace](https://github.com/nikitabobko/AeroSpace) running, its workspaces join that ring in place of the desktop hosting them, so Ctrl+Left/Right walks `workspace 1 ... workspace N, fullscreen Spaces` seamlessly - workspace steps go over AeroSpace's socket, and crossing from a fullscreen Space lands on the ring-adjacent workspace. Windows parked in hidden workspaces appear in the switcher as `workspace N` rows; selecting one switches there. A workspace whose windows all went native-fullscreen is hollow - its windows display on their own Spaces and visiting it shows a bare desktop - so the ring skips it by default and the fullscreen Space itself is the stop; the `showHollowWorkspaces` setting restores those stops. The integration is opt-in (Settings > AeroSpace, or the `aerospaceIntegration` default) and everything falls back to plain native behavior the moment AeroSpace is absent or disabled.
-- Every piece is optional: independent Settings toggles turn off the app switcher, the window switcher, keyboard Space navigation, and the trackpad swipe. A disabled binding passes through to macOS immediately, so Cyclist can run as just a Spaces/workspace navigator - or just a switcher.
-- Independent settings control what shows up. Two govern which windows are eligible in **both** the app switcher and the window switcher:
+- Replaces the native Cmd+Tab switcher with a vertical, text-only list in most-recently-used app order. Every window gets its own row (`App - Window title`), so two Safari windows are two entries. Within an app, the rows follow the order in which you last used each window.
+- A quick Cmd+Tab tap returns to the previous window, wherever it lives. This also works between two windows of the same app and across Spaces or workspaces.
+- Windows in other Spaces (including native fullscreen) get their own rows too. With Screen Recording permission, their titles are live. Without it, each row shows the last title Cyclist saw while that window was visible. A selected row jumps straight to its Space.
+- A separate binding (Cmd+`) switches among the windows of the frontmost app in most-recently-used order. The list includes minimized windows and windows in other Spaces, native fullscreen included. The native window switcher skips those windows. A quick tap bounces between the last two windows of the app.
+- A press that finds nothing to cycle still opens the panel, with one line that says so (`No windows found for Safari`). When you release the binding, the panel closes. If the binding was already up, the panel closes on its own shortly after. Without this line, a press that found nothing looks exactly like a hotkey that never registered.
+- Ctrl+Left/Right walks the native Spaces of the active display in Mission Control order. The active display is the one with the menu bar. The walk includes user desktops and fullscreen Spaces, and each step is instant, with no animation. Arrival on a desktop focuses its top window, so a step away from a fullscreen app always lands somewhere concrete.
+- The trackpad's Spaces swipe (three or four fingers, per System Settings > Trackpad > More Gestures) drives the same navigation. Cyclist intercepts the gesture before the Dock sees it and steps instantly instead of playing the animated transition. The system gesture must stay **enabled**, because it makes macOS emit the gesture events at all. A Settings toggle ("Trackpad swipe navigation") hands the gesture back to macOS at any time.
+- With [AeroSpace](https://github.com/nikitabobko/AeroSpace) running, its workspaces join the Ctrl+Left/Right ring in place of the desktop that hosts them. Ctrl+Left/Right then walks `workspace 1 ... workspace N, fullscreen Spaces` as one ring. Workspace steps go over the AeroSpace socket. A step from a fullscreen Space lands on the ring-adjacent workspace. Windows parked in hidden workspaces appear in the switcher as `workspace N` rows, and a selected row switches there. A workspace whose windows all went native-fullscreen is hollow. Its windows display on their own Spaces, and a visit to it shows a bare desktop. So the ring skips it by default, and the fullscreen Space itself is the stop. The `showHollowWorkspaces` setting restores those stops. The integration is opt-in (Settings > AeroSpace, or the `aerospaceIntegration` default). Everything falls back to plain native behavior the moment AeroSpace is absent or disabled.
+- Every piece is optional. Independent Settings toggles turn off the app switcher, the window switcher, keyboard Space navigation, and the trackpad swipe. A disabled binding passes through to macOS immediately. So Cyclist can run as only a Spaces/workspace navigator, or only as a switcher.
+- Independent settings control what shows up. Two of them govern which windows are eligible in **both** the app switcher and the window switcher:
   - include **minimized** windows (the ones parked in the Dock)
   - include windows in **other Spaces** (including native fullscreen)
 - Two more apply to the **app switcher** only:
   - include **hidden** apps (Cmd+H)
-  - include running apps with **no windows** at all (off by default; they are listed last, below a divider, and selecting one behaves like clicking its Dock icon, so the app reopens a window)
+  - include running apps with **no windows** at all (off by default). They are listed last, below a divider. A selected one acts like a click on its Dock icon, so the app reopens a window.
 
 ## Keybindings
 
-The four global shortcuts below are the defaults - rebind them in Settings (click the shortcut, press the new keys) or with `defaults write` (see Configuration).
+The four global shortcuts below are the defaults. To rebind one, click the shortcut in Settings and press the new keys. You can also use `defaults write` (see the table of user defaults below).
 
-Global - work anytime:
+Global shortcuts work at any time:
 
 | Keys                | Action                                        |
 | ------------------- | --------------------------------------------- |
@@ -58,8 +58,8 @@ In the app switcher, Quit and Close keep the list open: the affected rows leave 
 ## Requirements
 
 - macOS 27
-- **Accessibility** permission (System Settings > Privacy & Security > Accessibility) - required for the global Cmd+Tab hook and for reading window state. While it is missing, Settings shows a warning with a jump straight to the pane
-- **Screen Recording** permission, optional and off by default - macOS gates the titles of windows in other Spaces behind it, but titles seen while a window was visible are cached, so day-to-day the cache covers those rows; the permission only adds titles for windows not seen since boot. Enable "Live titles from other Spaces" in Settings to use it (Cyclist never requests the permission while the toggle is off); the actual grant is the + button in the Screen Recording pane, and Settings links straight there while the grant is missing
+- **System & App Protection Override** permission, in System Settings > Privacy & Security > System & App Protection Override. In macOS 27.0 to 27.2 its name is Device Control and Data Access. Cyclist needs it for the global Cmd+Tab hook and to read window state. On macOS 27.3 and later, macOS shows no prompt for it. Click + in the pane, add Cyclist, and choose Override System Protections. If you choose only some apps, the switcher can miss windows of the other apps and fail to switch to them. While the grant is missing or limited, Settings shows a warning and a button that opens the pane.
+- **Screen Recording** permission, optional and off by default. macOS puts the titles of windows in other Spaces behind it. Cyclist caches each title it sees while a window is visible, so day to day the cache covers those rows. The permission only adds titles for windows not seen since boot. To use it, turn on "Live titles from other Spaces" in Settings. Cyclist never requests the permission while that toggle is off. The grant itself is the + button in the Screen Recording pane. While the grant is missing, Settings links straight to that pane.
 
 ## Install
 
@@ -83,13 +83,13 @@ cp -R build/Cyclist.app /Applications/
 open /Applications/Cyclist.app
 ```
 
-The build script signs with your "Developer ID Application" certificate - the same identity releases use, so the Accessibility grant survives rebuilds and release installs alike. Without one, pass `--identity "Apple Development"` or `--identity adhoc` explicitly; a missing identity is a hard error, never a silent downgrade. See `scripts/build-app.sh --help` for options.
+The build script signs with your "Developer ID Application" certificate. Releases use the same identity, so the System & App Protection Override grant survives both rebuilds and release installs. Without that certificate, pass `--identity "Apple Development"` or `--identity adhoc` explicitly. A missing identity is a hard error, and the script never falls back to a weaker one. See `scripts/build-app.sh --help` for options.
 
-On first launch Cyclist prompts for Accessibility permission and activates itself once granted. It lives in the menu bar (no Dock icon); the menu holds Settings, About, and Quit - quitting is how every hook releases and the native shortcuts return. The Settings window holds the list options, trackpad swipe navigation, and a native Launch at Login toggle (registers with System Settings > General > Login Items). The menu bar icon itself is optional (Settings > General): with it hidden, hold the switcher open and press `,` to reach Settings, or just relaunch Cyclist - reopening the app always presents the Settings window (where Cmd+Q still quits).
+On first launch, Cyclist asks for the System & App Protection Override permission and starts once you grant it. On macOS 27.3 and later no system prompt appears, so Cyclist opens its Settings window with the steps instead. Cyclist lives in the menu bar and has no Dock icon. The menu holds Settings, About, and Quit. Quit releases every hook, and the native shortcuts return. The Settings window holds the list options, trackpad swipe navigation, and a native Launch at Login toggle. That toggle registers Cyclist in System Settings > General > Login Items. The menu bar icon itself is optional (Settings > General). With the icon hidden, hold the switcher open and press `,` to reach Settings. You can also relaunch Cyclist, because a reopened Cyclist always presents the Settings window. Cmd+Q still quits from that window.
 
 ## Configuration
 
-Every setting lives in standard user defaults under the `cz.szypowi.cyclist` domain - the Settings window and `defaults write` are the same mechanism, and external writes apply to a running Cyclist immediately:
+Every setting lives in standard user defaults under the `cz.szypowi.cyclist` domain. The Settings window and `defaults write` use the same mechanism. External writes apply to a running Cyclist immediately:
 
 ```sh
 defaults write cz.szypowi.cyclist aerospaceIntegration -bool true
@@ -117,26 +117,26 @@ defaults write cz.szypowi.cyclist switchAppsShortcut "alt+tab"
 | `previousSpaceShortcut`    | string | `ctrl+left`    |
 | `nextSpaceShortcut`        | string | `ctrl+right`   |
 
-`switcherSize` scales the switcher overlay - its text, icons, and spacing together - as one preset: `small`, `default`, `large`, or `extraLarge`. Larger reads more easily on a big or high-resolution display; smaller fits more windows on screen. A new value takes effect the next time the switcher opens. For system-wide magnification beyond this, macOS Zoom (System Settings > Accessibility > Zoom) enlarges any app.
+`switcherSize` scales the switcher overlay as one preset: `small`, `default`, `large`, or `extraLarge`. The preset scales text, icons, and spacing together. A larger size reads more easily on a big or high-resolution display. A smaller size fits more windows on screen. A new value takes effect the next time the switcher opens. For system-wide magnification beyond this, macOS Zoom (System Settings > Accessibility > Zoom) enlarges any app.
 
-`demoHud` is for screen recordings: every hotkey press and trackpad swipe Cyclist acts on flashes briefly at the bottom of the screen (`⌃→`, `Swipe →`), and chain navigation adds the transition it performs as a second line (`workspace 2 → Safari (fullscreen)`). Keystroke visualizers cannot show these inputs - Cyclist consumes them before other apps see them.
+`demoHud` is for screen recordings. Each hotkey press and trackpad swipe that Cyclist acts on flashes briefly at the bottom of the screen (`⌃→`, `Swipe →`). Chain navigation adds the transition it performs as a second line (`workspace 2 → Safari (fullscreen)`). Keystroke visualizers cannot show these inputs, because Cyclist consumes them before other apps see them.
 
-Shortcut strings are modifiers and a key joined with `+`: `cmd`, `alt`, `ctrl`, `shift` plus a key name (`tab`, `backtick`, `left`, `right`, `up`, `down`, `space`, `return`, a letter, a digit, ...). A binding needs at least one non-shift modifier (shift is the reverse key); a string that fails these rules is a hard error - Cyclist quits rather than silently reverting to a default, whether the bad write happens before launch or while it runs.
+Shortcut strings are modifiers and a key joined with `+`. The modifiers are `cmd`, `alt`, `ctrl`, and `shift`. Key names include `tab`, `backtick`, `left`, `right`, `up`, `down`, `space`, `return`, letters, and digits. A binding needs at least one modifier other than shift, because shift is the reverse key. A string that breaks these rules is a hard error. Cyclist then quits and never falls back to a default silently. This holds for a bad write before launch and for a bad write while Cyclist runs.
 
 ## Known limitations
 
-- Cyclist consumes the Previous/Next Space shortcuts (Ctrl+Left/Right by default) for chain navigation; disable the equivalent Mission Control shortcuts if you do not want both meanings, or turn off "Keyboard Space navigation" in Settings. Quitting Cyclist brings the native behavior back. While Mission Control or App Exposé is open, both the shortcuts and the trackpad swipe pass through to macOS, so they keep their native meaning inside the overlay.
-- Cyclist also consumes the trackpad Spaces-swipe gesture while "Trackpad swipe navigation" is on; flip the Settings toggle to get the native animated swipe back without quitting. One swipe is one step - a long swipe does not scrub across several Spaces.
+- Cyclist consumes the Previous/Next Space shortcuts (Ctrl+Left/Right by default) for chain navigation. If you do not want both meanings, disable the equivalent Mission Control shortcuts. You can also turn off "Keyboard Space navigation" in Settings. Quitting Cyclist brings the native behavior back. While Mission Control or App Exposé is open, the shortcuts and the trackpad swipe pass through to macOS. So they keep their native meaning inside the overlay.
+- Cyclist also consumes the trackpad Spaces-swipe gesture while "Trackpad swipe navigation" is on. To get the native animated swipe back without quitting, turn off that Settings toggle. One swipe is one step. A long swipe does not scrub across several Spaces.
 - While a password field has secure input enabled, macOS withholds keystrokes from event taps, so Cmd+Tab temporarily falls through to the native switcher.
-- Same-app window rows for other Spaces rely on the window-server list; their titles need Screen Recording permission or a previous sighting of the window (same rule as the app switcher's other-Space rows).
+- Same-app window rows for other Spaces rely on the window-server list. Their titles need Screen Recording permission or an earlier sighting of the window. The other-Space rows of the app switcher follow the same rule.
 - The AeroSpace bridge speaks the server's socket protocol (version 1) and tracks the workspaces of AeroSpace's focused monitor. With several native desktops the ring only expands the current one.
-- The list is keyboard-only; the panel ignores mouse clicks.
-- Recording a shortcut captures through the same event tap the shortcuts use, so it needs the Accessibility grant.
+- The list is keyboard-only. The panel ignores mouse clicks.
+- Recording a shortcut captures through the same event tap the shortcuts use, so it needs the System & App Protection Override grant.
 
 ## Acknowledgements
 
 Cyclist relies on techniques that other projects worked out first:
 
-- **Near-instant cross-Space jumps** (Ctrl+Left/Right and jumping to another Space's window) post the synthetic Dock-swipe gesture encoding from [Space Rabbit](https://github.com/Tahul/space-rabbit) - the same approach seen in InstantSpaceSwitcher and Spaceman. macOS performs no Space transition for a plain app activation, so the switch is driven by posting the gesture a trackpad would.
-- **Window and focus detection** follows [AltTab](https://github.com/lwouis/alt-tab-macos) and [yabai](https://github.com/koekeishiya/yabai): reading focus changes, Space membership, and real-window state from the WindowServer's own notification stream and window records instead of the Accessibility API, and the tag/attribute predicate that filters out a fullscreen Space's companion windows.
+- **Near-instant cross-Space jumps** post the synthetic Dock-swipe gesture encoding from the [Space Rabbit](https://github.com/Tahul/space-rabbit) project. These jumps are Ctrl+Left/Right and jumps to the window of another Space. InstantSpaceSwitcher and Spaceman use the same approach. macOS performs no Space transition for a plain app activation. So Cyclist posts the same gesture that a trackpad sends.
+- **Window and focus detection** follows the methods of [AltTab](https://github.com/lwouis/alt-tab-macos) and [yabai](https://github.com/koekeishiya/yabai) in two ways. Cyclist reads focus changes, Space membership, and real-window state from the WindowServer's own notification stream and window records. These reads do not use the Accessibility API. The same projects are the source of the tag/attribute predicate that filters out the companion windows of a fullscreen Space.
 - **The AeroSpace bridge** talks directly to [AeroSpace](https://github.com/nikitabobko/AeroSpace)'s socket.
