@@ -98,9 +98,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func ensurePermissionAndStart() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        if AXIsProcessTrustedWithOptions(options), controller.start() {
+        let trusted = AccessibilityPermission.request()
+        Log.write("startup: accessibility \(AccessibilityPermission.state.rawValue)")
+        if trusted, controller.start() {
             return
+        }
+        // Where no system dialog appears, Settings carries the warning
+        // and the button to the pane.
+        if !trusted, AccessibilityPermission.grantedOnlyInPane {
+            SettingsView.showWindow()
         }
         scheduleRecovery()
     }

@@ -57,7 +57,7 @@ struct SettingsView: View {
     @AppStorage(Settings.previousSpaceShortcutKey) private var previousSpaceShortcut = "ctrl+left"
     @AppStorage(Settings.nextSpaceShortcutKey) private var nextSpaceShortcut = "ctrl+right"
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var accessibilityGranted = AXIsProcessTrusted()
+    @State private var accessibility = AccessibilityPermission.state
     @State private var screenRecordingGranted = CGPreflightScreenCaptureAccess()
     @ObservedObject private var recorder = ShortcutRecorder.shared
 
@@ -86,7 +86,7 @@ struct SettingsView: View {
         .fixedSize()
         .onAppear {
             launchAtLogin = SMAppService.mainApp.status == .enabled
-            accessibilityGranted = AXIsProcessTrusted()
+            accessibility = AccessibilityPermission.state
             screenRecordingGranted = CGPreflightScreenCaptureAccess()
         }
         // System Settings is a second writer of the login-item and
@@ -96,7 +96,7 @@ struct SettingsView: View {
         // returning here and reopening the window activate it again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             launchAtLogin = SMAppService.mainApp.status == .enabled
-            accessibilityGranted = AXIsProcessTrusted()
+            accessibility = AccessibilityPermission.state
             screenRecordingGranted = CGPreflightScreenCaptureAccess()
         }
         // An armed recording swallows every keyDown system-wide; it must
@@ -117,11 +117,12 @@ struct SettingsView: View {
     private var generalSection: some View {
         Section {
             // Accessibility is the one permission Cyclist cannot run
-            // without; the launch prompt registers the row in the pane,
-            // so unlike Screen Recording there is a toggle waiting there.
-            if !accessibilityGranted {
+            // without. Before macOS 27.3 the launch prompt adds the row
+            // to the pane. From 27.3 the + button there is the grant, and
+            // the Privacy_Accessibility anchor opens that pane.
+            if accessibility != .allApps {
                 HStack(spacing: 4) {
-                    Text("Accessibility is not granted - every hotkey is inactive.")
+                    Text(accessibilityWarning)
                         .font(.caption)
                         .foregroundStyle(.orange)
                     Spacer()
@@ -309,6 +310,20 @@ struct SettingsView: View {
                 recorder.begin(key: key)
             }
             .buttonStyle(.bordered)
+        }
+    }
+
+    private var accessibilityWarning: String {
+        let pane = AccessibilityPermission.paneName
+        switch accessibility {
+        case .denied where AccessibilityPermission.grantedOnlyInPane:
+            return "\(pane) is not granted, so every hotkey is inactive. In the pane, click +, add Cyclist, and choose Override System Protections."
+        case .denied:
+            return "\(pane) is not granted, so every hotkey is inactive."
+        case .someApps:
+            return "Cyclist can control only the apps chosen in the pane, so the switcher can miss windows of other apps and fail to switch to them. In the pane, allow Cyclist to override system protections for all apps."
+        case .allApps:
+            return ""
         }
     }
 
