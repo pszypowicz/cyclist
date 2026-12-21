@@ -39,6 +39,8 @@ The workspaces take the place of the desktop that holds them in the Space order.
 
 Windows in hidden workspaces show in the panel as `workspace N` rows. When you select one of these rows, Cyclist switches to that workspace.
 
+AeroSpace has its own workspace shortcuts, for example Option+1 to Option+9, which you define in AeroSpace. When one of these shortcuts switches to a workspace on the desktop that holds the workspaces, Cyclist moves you to that desktop. So you can also use these shortcuts from a fullscreen Space. AeroSpace still does the workspace switch, and Cyclist only moves you to the correct native Space. The "Follow workspace switches" setting controls this behavior. It is enabled by default and applies only while the integration is enabled.
+
 A hollow workspace is a workspace whose windows are all in native fullscreen. Its windows are on their own fullscreen Spaces, so a visit to the workspace shows an empty desktop. For this reason, Space navigation skips hollow workspaces by default and stops on the fullscreen Space instead. The `showHollowWorkspaces` setting keeps the hollow workspaces in the order.
 
 ## Shortcuts
@@ -67,7 +69,7 @@ While the panel is open (Cmd held):
 | Esc             | Cancel                          |
 | Release Cmd     | Switch to the selected item     |
 
-In the app switcher, the panel stays open after Quit and Close if rows remain. Cyclist removes the affected rows and moves the selection to an adjacent row. If the panel shows apps with no open window and you close the last window of an app, Cyclist moves that app below the divider. This move occurs after the window really closes. In the window switcher, Quit closes the panel, because every row belongs to that app.
+If rows remain after Quit or Close in the app switcher, the panel stays open. Cyclist removes the affected rows and moves the selection to an adjacent row. If the panel shows apps with no open window and you close the last window of an app, Cyclist moves that app below the divider. This move occurs after the window really closes. In the window switcher, Quit closes the panel, because every row belongs to that app.
 
 ## Requirements
 
@@ -153,6 +155,7 @@ defaults write cz.szypowi.cyclist switchAppsShortcut "alt+tab"
 | `keyboardSpaceNavigation`  | bool   | `true`         |
 | `showMenuBarIcon`          | bool   | `true`         |
 | `aerospaceIntegration`     | bool   | `false`        |
+| `aerospaceFollowWorkspace` | bool   | `true`         |
 | `showHollowWorkspaces`     | bool   | `false`        |
 | `switcherSize`             | string | `default`      |
 | `demoHud`                  | bool   | `false`        |
