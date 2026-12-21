@@ -135,7 +135,7 @@ struct SettingsView: View {
             Toggle(isOn: $launchAtLogin) {
                 Label("Launch at Login", systemImage: "power")
             }
-            .onChange(of: launchAtLogin) { setLaunchAtLogin($0) }
+            .onChange(of: launchAtLogin) { _, on in setLaunchAtLogin(on) }
             Toggle(isOn: $showMenuBarIcon) {
                 HStack(spacing: 4) {
                     Text("Show menu bar icon")
@@ -148,7 +148,7 @@ struct SettingsView: View {
                     InfoDot("Reads the titles of windows in other Spaces (fullscreen included) through the Screen Recording permission - titles only, never window contents. Off, those rows show the last title Cyclist saw, and Cyclist never requests the permission. If the Screen Recording pane does not list Cyclist, add /Applications/Cyclist.app there with the + button.")
                 }
             }
-            .onChange(of: liveOtherSpaceTitles) { on in
+            .onChange(of: liveOtherSpaceTitles) { _, on in
                 if on { ScreenRecordingPermission.request() }
             }
             if liveOtherSpaceTitles, !screenRecordingGranted {

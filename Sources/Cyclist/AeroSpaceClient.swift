@@ -74,7 +74,7 @@ final class AeroSpaceClient {
 
     // Value snapshot of the workspace caches for off-main sweeps; the live
     // dictionaries are main-thread-mutated and must not be read elsewhere.
-    struct WorkspaceSnapshot {
+    nonisolated struct WorkspaceSnapshot {
         let windowWorkspace: [Int: String]
         let visibleWorkspaces: Set<String>
 
@@ -113,10 +113,10 @@ final class AeroSpaceClient {
             // apps like AeroSpace, so watch the running-app list instead;
             // it changes for every launch. The connect retries absorb the
             // gap between the process appearing and its listener being up.
-            launchObservation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] workspace, _ in
+            launchObservation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
                 DispatchQueue.main.async {
                     guard let self, self.state == .absent,
-                          workspace.runningApplications.contains(where: {
+                          NSWorkspace.shared.runningApplications.contains(where: {
                               $0.bundleIdentifier == Self.bundleID
                           }) else { return }
                     Log.write("aerospace: launched; connecting")

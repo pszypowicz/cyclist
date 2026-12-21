@@ -25,7 +25,9 @@ enum AccessibilityPermission {
     // asks the system to prompt when it is not. A partial grant is left
     // alone: the user chose it in the pane.
     static func request() -> Bool {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        // The SDK imports kAXTrustedCheckOptionPrompt as a mutable global,
+        // which the Swift 6 language mode rejects. This is its value.
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         return AXIsProcessTrustedWithOptions(options)
     }
 
@@ -38,7 +40,6 @@ enum AccessibilityPermission {
     // The pane's title in System Settings > Privacy & Security.
     static var paneName: String {
         if #available(macOS 27.3, *) { return "System & App Protection Override" }
-        if #available(macOS 27, *) { return "Device Control and Data Access" }
-        return "Accessibility"
+        return "Device Control and Data Access"
     }
 }

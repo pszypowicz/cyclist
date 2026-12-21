@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-enum EntryState {
+nonisolated enum EntryState {
     case normal
     case minimized
     case hidden
@@ -12,7 +12,7 @@ enum EntryState {
 
 // One row of the switcher: a single window of an app, one other-Space
 // destination of an app, or a windowless app.
-struct ListEntry {
+nonisolated struct ListEntry {
     let app: NSRunningApplication
     let appName: String
     let windowTitle: String?
@@ -35,7 +35,7 @@ struct ListEntry {
 // invisible to AX and macOS only reveals their titles to Screen Recording
 // holders, so they are represented as one title-less row per Space, resolved
 // through the private per-Space window lists.
-enum AppListProvider {
+nonisolated enum AppListProvider {
     // Titles of windows in other Spaces are mostly unreadable: CG names need
     // Screen Recording permission and are empty anyway for windows like
     // Safari's video fullscreen, and AX only reads titles of windows whose
@@ -52,8 +52,8 @@ enum AppListProvider {
     private static let cacheStoreKey = "titleCacheStore"
     private static let cacheBootKey = "titleCacheBootTime"
 
-    private static var titleCache: [Int: String] = loadCache()
-    private static var cacheDirty = false
+    nonisolated(unsafe) private static var titleCache: [Int: String] = loadCache()
+    nonisolated(unsafe) private static var cacheDirty = false
 
     // Queue-confined. Persistence is deferred to flushTitleCache so a
     // snapshot or harvest writes UserDefaults at most once instead of
@@ -184,10 +184,13 @@ enum AppListProvider {
         let apps = inputs.apps
         var results = [AppSweep?](repeating: nil, count: apps.count)
         results.withUnsafeMutableBufferPointer { buffer in
-            DispatchQueue.concurrentPerform(iterations: apps.count) { index in
-                buffer[index] = sweep(apps[index], inputs: inputs, cgWindows: cgWindows,
-                                      cgTitles: cgTitles, otherSpaceWindows: otherSpaceWindows,
-                                      spaceByWindow: spaceByWindow)
+            // Each iteration writes only its own slot, which the compiler
+            // cannot prove for a shared buffer.
+            nonisolated(unsafe) let slots = buffer
+            DispatchQueue.concurrentPerform(iterations: apps.count) { [cgWindows, cgTitles, spaceByWindow] index in
+                slots[index] = sweep(apps[index], inputs: inputs, cgWindows: cgWindows,
+                                     cgTitles: cgTitles, otherSpaceWindows: otherSpaceWindows,
+                                     spaceByWindow: spaceByWindow)
             }
         }
         let sweepMs = Int(Date().timeIntervalSince(sweepStart) * 1000)

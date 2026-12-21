@@ -4,11 +4,11 @@ import Foundation
 // Maps an AX window element to its CGWindowID; there is no public API for
 // this direction.
 @_silgen_name("_AXUIElementGetWindow")
-private func _AXUIElementGetWindow(_ element: AXUIElement, _ windowID: UnsafeMutablePointer<UInt32>) -> AXError
+nonisolated private func _AXUIElementGetWindow(_ element: AXUIElement, _ windowID: UnsafeMutablePointer<UInt32>) -> AXError
 
 // A window that qualifies for the switcher, with the attributes both list
 // providers need.
-struct AXWindowInfo {
+nonisolated struct AXWindowInfo {
     let element: AXUIElement
     let title: String?  // nil when empty or unreadable
     let isMinimized: Bool
@@ -18,7 +18,7 @@ struct AXWindowInfo {
 // Thin helpers over the Accessibility C API. All calls are bounded by a short
 // global messaging timeout so an unresponsive app cannot stall the switcher
 // (a stalled event tap callback gets disabled by the system).
-enum AX {
+nonisolated enum AX {
     // Standard and dialog windows of the app, with title, minimized state,
     // and CG window id, at ONE batched attribute IPC per window (plus the
     // window-id call). A window whose subrole is unreadable
@@ -141,7 +141,7 @@ enum AX {
     // content. So: use the commit's own element when the row carried one,
     // retry a failed resolution briefly, and always repeat one delayed
     // nudge after a successful one.
-    static func repaintNudge(pid: pid_t, windowID: Int, element: AXUIElement? = nil, attempt: Int = 0) {
+    @MainActor static func repaintNudge(pid: pid_t, windowID: Int, element: AXUIElement? = nil, attempt: Int = 0) {
         guard attempt < 4 else { return }
         // Resolution order: the commit's own element, then the element
         // cache, then enumeration over the raw element list. The lookup

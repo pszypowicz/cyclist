@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-struct WindowItem {
+nonisolated struct WindowItem {
     let element: AXUIElement?   // nil for windows only the window server can see
     let title: String
     let isMinimized: Bool
@@ -10,7 +10,7 @@ struct WindowItem {
     let aerospaceWorkspace: String?  // non-nil when parked in a hidden AeroSpace workspace
 }
 
-struct WindowSnapshot {
+nonisolated struct WindowSnapshot {
     let items: [WindowItem]
     // AX listed at least one window for the app. False means the sweep was
     // blind (mid-transition timeout) - NOT that rows were merely filtered -
@@ -25,7 +25,7 @@ struct WindowSnapshot {
 // in other Spaces (native fullscreen included) come from the window-server
 // list with cached titles, the same reachability the app switcher gives
 // them, so cycling can jump between an app's windows across Spaces.
-enum WindowListProvider {
+nonisolated enum WindowListProvider {
     static func snapshot(for app: NSRunningApplication, appName: String,
                          inputs: SnapshotInputs) -> WindowSnapshot {
         // AX can stale-list windows of a Space just left; carrying their real

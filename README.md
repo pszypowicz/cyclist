@@ -117,6 +117,8 @@ Each release build has a Developer ID signature and Apple notarization, so Gatek
 
 ### Build from source
 
+You need Xcode 27 or later.
+
 ```sh
 scripts/build-app.sh
 cp -R build/Cyclist.app /Applications/
