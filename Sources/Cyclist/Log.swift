@@ -10,7 +10,7 @@ import os
 //   sudo log config --subsystem cz.szypowi.cyclist --mode "level:debug,persist:debug"
 // Diagnostic-only WORK (pixel checks and the like) must also gate on
 // `debugEnabled` so it costs nothing while collection is off.
-enum Log {
+nonisolated enum Log {
     private static let subsystem = Bundle.main.bundleIdentifier ?? "cz.szypowi.cyclist"
     private static let appLog = OSLog(subsystem: subsystem, category: "app")
     private static let diagnosticsLog = OSLog(subsystem: subsystem, category: "diagnostics")

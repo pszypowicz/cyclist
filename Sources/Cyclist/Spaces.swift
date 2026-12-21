@@ -7,7 +7,7 @@ import Foundation
 // another Space from the invisible bookkeeping windows many apps keep alive
 // after their last real window closes.
 @_silgen_name("CGSMainConnectionID")
-private func CGSMainConnectionID() -> UInt32
+nonisolated private func CGSMainConnectionID() -> UInt32
 
 // SLS symbols live in the private SkyLight framework, which cannot be linked
 // against (no on-disk stub); AppKit loads it into every GUI process, so the
@@ -19,12 +19,12 @@ private typealias SLSCopyWindowsWithOptionsAndTagsFn = @convention(c) (
     UnsafeMutablePointer<UInt64>, UnsafeMutablePointer<UInt64>
 ) -> Unmanaged<CFArray>?
 
-private func resolve<T>(_ name: String, as type: T.Type) -> T {
+nonisolated private func resolve<T>(_ name: String, as type: T.Type) -> T {
     let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
     return unsafeBitCast(dlsym(rtldDefault, name)!, to: type)
 }
 
-private let SLSCopyWindowsWithOptionsAndTags =
+nonisolated private let SLSCopyWindowsWithOptionsAndTags =
     resolve("SLSCopyWindowsWithOptionsAndTags", as: SLSCopyWindowsWithOptionsAndTagsFn.self)
 
 private typealias SLPSSetFrontProcessFn = @convention(c) (
@@ -38,14 +38,14 @@ private typealias GetProcessForPIDFn = @convention(c) (
 ) -> Int32
 
 private typealias SLSCopyActiveMenuBarDisplayIdentifierFn = @convention(c) (UInt32) -> Unmanaged<CFString>?
-private let SLSCopyActiveMenuBarDisplayIdentifier =
+nonisolated private let SLSCopyActiveMenuBarDisplayIdentifier =
     resolve("SLSCopyActiveMenuBarDisplayIdentifier", as: SLSCopyActiveMenuBarDisplayIdentifierFn.self)
 
-private let SLPSSetFrontProcessWithOptions =
+nonisolated private let SLPSSetFrontProcessWithOptions =
     resolve("_SLPSSetFrontProcessWithOptions", as: SLPSSetFrontProcessFn.self)
-private let SLPSPostEventRecordTo =
+nonisolated private let SLPSPostEventRecordTo =
     resolve("SLPSPostEventRecordTo", as: SLPSPostEventRecordToFn.self)
-private let GetProcessForPIDFallback =
+nonisolated private let GetProcessForPIDFallback =
     resolve("GetProcessForPID", as: GetProcessForPIDFn.self)
 
 // One IPC returning a snapshot of the requested windows; the iterator
@@ -57,21 +57,21 @@ private typealias SLSWindowIteratorGetWindowIDFn = @convention(c) (CFTypeRef) ->
 private typealias SLSWindowIteratorGetAttributesFn = @convention(c) (CFTypeRef) -> UInt64
 private typealias SLSWindowIteratorGetTagsFn = @convention(c) (CFTypeRef) -> UInt64
 
-private let SLSWindowQueryWindows =
+nonisolated private let SLSWindowQueryWindows =
     resolve("SLSWindowQueryWindows", as: SLSWindowQueryWindowsFn.self)
-private let SLSWindowQueryResultCopyWindows =
+nonisolated private let SLSWindowQueryResultCopyWindows =
     resolve("SLSWindowQueryResultCopyWindows", as: SLSWindowQueryResultCopyWindowsFn.self)
-private let SLSWindowIteratorAdvance =
+nonisolated private let SLSWindowIteratorAdvance =
     resolve("SLSWindowIteratorAdvance", as: SLSWindowIteratorAdvanceFn.self)
-private let SLSWindowIteratorGetWindowID =
+nonisolated private let SLSWindowIteratorGetWindowID =
     resolve("SLSWindowIteratorGetWindowID", as: SLSWindowIteratorGetWindowIDFn.self)
-private let SLSWindowIteratorGetAttributes =
+nonisolated private let SLSWindowIteratorGetAttributes =
     resolve("SLSWindowIteratorGetAttributes", as: SLSWindowIteratorGetAttributesFn.self)
-private let SLSWindowIteratorGetTags =
+nonisolated private let SLSWindowIteratorGetTags =
     resolve("SLSWindowIteratorGetTags", as: SLSWindowIteratorGetTagsFn.self)
 
 @_silgen_name("CGSCopyManagedDisplaySpaces")
-private func CGSCopyManagedDisplaySpaces(_ cid: UInt32) -> Unmanaged<CFArray>?
+nonisolated private func CGSCopyManagedDisplaySpaces(_ cid: UInt32) -> Unmanaged<CFArray>?
 
 // NOTE: never drive the Space state itself (CGSManagedDisplaySetCurrentSpace,
 // SLSShowSpaces/SLSHideSpaces) from here. Those flip WindowServer bookkeeping
@@ -81,12 +81,12 @@ private func CGSCopyManagedDisplaySpaces(_ cid: UInt32) -> Unmanaged<CFArray>?
 enum Spaces {
     typealias DisplayInfo = (order: [UInt64], types: [UInt64: Int], current: UInt64)
 
-    private static func managedDisplays() -> [[String: Any]] {
+    nonisolated private static func managedDisplays() -> [[String: Any]] {
         CGSCopyManagedDisplaySpaces(CGSMainConnectionID())?
             .takeRetainedValue() as? [[String: Any]] ?? []
     }
 
-    private static func parse(_ display: [String: Any]) -> DisplayInfo? {
+    nonisolated private static func parse(_ display: [String: Any]) -> DisplayInfo? {
         guard let spaces = display["Spaces"] as? [[String: Any]],
               let current = (display["Current Space"] as? [String: Any])?["id64"] as? UInt64
         else { return nil }
@@ -105,7 +105,7 @@ enum Spaces {
     // display keyboard focus follows, and the only one the synthetic dock
     // swipes can act on. Falls back to the first listed display when no
     // identifier matches.
-    private static func activeDisplay() -> [String: Any]? {
+    nonisolated private static func activeDisplay() -> [String: Any]? {
         let displays = managedDisplays()
         guard let active = SLSCopyActiveMenuBarDisplayIdentifier(CGSMainConnectionID())?.takeRetainedValue() as String?
         else { return displays.first }
@@ -118,7 +118,7 @@ enum Spaces {
     // Both the SLS call and the managed-display dicts can report the literal
     // "Main" instead of a UUID (and not necessarily in tandem), so both
     // sides are canonicalized to the UUID form before comparing.
-    private static func canonicalUUID(_ identifier: String) -> String {
+    nonisolated private static func canonicalUUID(_ identifier: String) -> String {
         guard identifier == "Main",
               let uuid = CGDisplayCreateUUIDFromDisplayID(CGMainDisplayID())?.takeRetainedValue()
         else { return identifier }
@@ -126,11 +126,11 @@ enum Spaces {
     }
 
     // Space order, types, and current Space of the active display.
-    static func activeDisplayInfo() -> DisplayInfo? {
+    nonisolated static func activeDisplayInfo() -> DisplayInfo? {
         activeDisplay().flatMap(parse)
     }
 
-    static func activeDisplayID() -> CGDirectDisplayID? {
+    nonisolated static func activeDisplayID() -> CGDirectDisplayID? {
         guard let identifier = activeDisplay()?["Display Identifier"] as? String else { return nil }
         if identifier == "Main" {
             return CGMainDisplayID()
@@ -145,7 +145,7 @@ enum Spaces {
     // authority here: CGSCopySpacesForWindows keeps reporting a stale Space
     // assignment for the dead window an app caches after its last real
     // window closes, while the Space's own window list drops it immediately.
-    static func windowsByNonVisibleSpace() -> [UInt64: Set<Int>] {
+    nonisolated static func windowsByNonVisibleSpace() -> [UInt64: Set<Int>] {
         var result: [UInt64: Set<Int>] = [:]
         for display in managedDisplays() {
             guard let info = parse(display) else { continue }
@@ -165,7 +165,7 @@ enum Spaces {
     // bit 0x1 (or the 0x2 + 0x80000000 combination) alongside attribute
     // bit 0x2 - the same predicate yabai filters with. One batched query
     // covers all candidates.
-    static func realWindows(among windowIDs: Set<Int>) -> Set<Int> {
+    nonisolated static func realWindows(among windowIDs: Set<Int>) -> Set<Int> {
         guard !windowIDs.isEmpty,
               let query = SLSWindowQueryWindows(CGSMainConnectionID(),
                                                 windowIDs.map { UInt32($0) } as CFArray,
@@ -185,7 +185,7 @@ enum Spaces {
     }
 
     // windowsByNonVisibleSpace() inverted for per-window lookups.
-    static func nonVisibleSpaceByWindow() -> [Int: UInt64] {
+    nonisolated static func nonVisibleSpaceByWindow() -> [Int: UInt64] {
         var byWindow: [Int: UInt64] = [:]
         for (space, windowIDs) in windowsByNonVisibleSpace() {
             for id in windowIDs { byWindow[id] = space }
@@ -228,7 +228,7 @@ enum Spaces {
         _ = SLPSPostEventRecordTo(&psn, &bytes)
     }
 
-    static func windowIDs(inSpace spaceID: UInt64) -> Set<Int> {
+    nonisolated static func windowIDs(inSpace spaceID: UInt64) -> Set<Int> {
         var setTags: UInt64 = 0
         var clearTags: UInt64 = 0
         guard let list = SLSCopyWindowsWithOptionsAndTags(

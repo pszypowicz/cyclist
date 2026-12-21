@@ -5,7 +5,7 @@ import SwiftUI
 // font, icons, and spacing together (see SwitcherMetrics), so the whole
 // overlay grows or shrinks as one instead of leaving text clipped inside a
 // fixed row.
-enum SwitcherSize: String, CaseIterable, Identifiable {
+nonisolated enum SwitcherSize: String, CaseIterable, Identifiable {
     case small
     case medium = "default"
     case large
@@ -116,10 +116,10 @@ struct SwitcherView: View {
                                         .resizable()
                                         .frame(width: metrics.iconSize, height: metrics.iconSize)
                                 }
-                                (Text(row.title)
-                                    .font(.system(size: metrics.titleFontSize, weight: .semibold))
-                                    + Text(row.subtitle.map { " - \($0)" } ?? "")
-                                    .font(.system(size: metrics.titleFontSize)))
+                                Text("""
+                                    \(Text(row.title).font(.system(size: metrics.titleFontSize, weight: .semibold)))\
+                                    \(Text(row.subtitle.map { " - \($0)" } ?? "").font(.system(size: metrics.titleFontSize)))
+                                    """)
                                     .lineLimit(1)
                                     .truncationMode(.tail)
                                 Spacer(minLength: metrics.annotationSpacing)
@@ -140,7 +140,7 @@ struct SwitcherView: View {
                 }
                 .padding(metrics.contentPadding)
             }
-            .onChange(of: model.selected) { newValue in
+            .onChange(of: model.selected) { _, newValue in
                 proxy.scrollTo(newValue)
             }
         }
@@ -173,22 +173,24 @@ final class SwitcherPanel {
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil, queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
-            Log.write("panel: screen parameters changed, rebuilding")
-            // The notification also fires for resolution changes and display
-            // sleep/wake; a switcher session may be live, so a visible panel
-            // must survive the swap or the user keeps cycling blind.
-            let wasVisible = self.panel.isVisible
-            self.panel.orderOut(nil)
-            // close() is what releases the replaced panel (release-when-
-            // closed is off); without it the panel and its live SwiftUI
-            // tree survive every topology change and keep rendering.
-            self.panel.close()
-            self.panel = Self.makePanel(model: self.model, metrics: self.metrics)
-            if wasVisible {
-                self.layout()
-                self.panel.orderFrontRegardless()
-                self.lastOrderedFront = Date()
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                Log.write("panel: screen parameters changed, rebuilding")
+                // The notification also fires for resolution changes and display
+                // sleep/wake; a switcher session may be live, so a visible panel
+                // must survive the swap or the user keeps cycling blind.
+                let wasVisible = self.panel.isVisible
+                self.panel.orderOut(nil)
+                // close() is what releases the replaced panel (release-when-
+                // closed is off); without it the panel and its live SwiftUI
+                // tree survive every topology change and keep rendering.
+                self.panel.close()
+                self.panel = Self.makePanel(model: self.model, metrics: self.metrics)
+                if wasVisible {
+                    self.layout()
+                    self.panel.orderFrontRegardless()
+                    self.lastOrderedFront = Date()
+                }
             }
         }
     }

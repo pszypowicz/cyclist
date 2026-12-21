@@ -93,9 +93,11 @@ final class DemoHUD {
             fading.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             // A flash during the fade already replaced the panel; only the
-            // undisturbed fade releases it.
-            guard let self, self.panel === fading, self.hideWork == nil else { return }
-            self.dismissPanel()
+            // undisturbed fade releases it. AppKit calls this on main.
+            MainActor.assumeIsolated {
+                guard let self, self.panel === fading, self.hideWork == nil else { return }
+                self.dismissPanel()
+            }
         })
     }
 

@@ -6,14 +6,14 @@ import Foundation
 // Electron shells, the ~52pt fullscreen toolbar hover strip), so require
 // visible alpha and a plausibly user-sized frame. Titles are populated only
 // when Screen Recording permission is granted, and stay nil when empty.
-struct CGWindowInfoLite {
+nonisolated struct CGWindowInfoLite {
     let id: Int
     let pid: pid_t
     let title: String?
     let bounds: CGRect  // global top-left-origin CG coordinates
 }
 
-enum CGWindows {
+nonisolated enum CGWindows {
     // The realness predicate, shared by list snapshots and the focus
     // event-stream filter: layer 0, visible alpha, plausibly user-sized.
     // Returns the parsed bounds so list building decodes them only once.

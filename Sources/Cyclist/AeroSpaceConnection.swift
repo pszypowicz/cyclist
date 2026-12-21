@@ -12,6 +12,9 @@ import Network
 //     the server accepts no further commands on it.
 // All Network callbacks are delivered on the main queue; the framework does
 // its I/O internally, so nothing here can stall the event tap or timers.
+// Network types its handlers @Sendable, so each one asserts the main actor
+// with MainActor.assumeIsolated, and the completions it calls are typed
+// @MainActor @Sendable to be capturable there.
 final class AeroSpaceConnection {
     // AeroSpace bumps this integer when the wire format changes; the server
     // answers the handshake with the only version it supports and drops
@@ -47,8 +50,12 @@ final class AeroSpaceConnection {
     private struct Request {
         let args: [String]
         let coalescingKey: String?
-        let completion: (Result<AeroSpaceAnswer, RequestError>) -> Void
+        let completion: Completion
     }
+
+    typealias Completion = @MainActor @Sendable (Result<AeroSpaceAnswer, RequestError>) -> Void
+    typealias OpenCompletion = @MainActor @Sendable (Result<Void, OpenError>) -> Void
+    private typealias DataCompletion = @MainActor @Sendable (Data?) -> Void
 
     // Generous against the observed worst case (~35ms per command on the
     // AeroSpace main thread); expiry means the stream is unsynchronized.
@@ -65,13 +72,13 @@ final class AeroSpaceConnection {
         self.label = label
     }
 
-    func open(path: String, completion: @escaping (Result<Void, OpenError>) -> Void) {
+    func open(path: String, completion: @escaping OpenCompletion) {
         let conn = NWConnection(to: NWEndpoint.unix(path: path), using: .tcp)
         connection = conn
-        var finished = false
-        let finish: (Result<Void, OpenError>) -> Void = { [weak self] result in
-            guard !finished else { return }
-            finished = true
+        let attempt = OpenAttempt()
+        let finish: OpenCompletion = { [weak self] result in
+            guard !attempt.finished else { return }
+            attempt.finished = true
             if case .failure = result {
                 self?.closed = true
                 conn.stateUpdateHandler = nil
@@ -82,15 +89,17 @@ final class AeroSpaceConnection {
         // A missing listener surfaces as .waiting, which the framework would
         // retry forever; treat it as failure, like a refused connect.
         conn.stateUpdateHandler = { [weak self] state in
-            switch state {
-            case .ready:
-                self?.handshake(finish)
-            case .failed(let error), .waiting(let error):
-                finish(.failure(.transport("\(error)")))
-            case .setup, .preparing, .cancelled:
-                break
-            @unknown default:
-                break
+            MainActor.assumeIsolated {
+                switch state {
+                case .ready:
+                    self?.handshake(finish)
+                case .failed(let error), .waiting(let error):
+                    finish(.failure(.transport("\(error)")))
+                case .setup, .preparing, .cancelled:
+                    break
+                @unknown default:
+                    break
+                }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
@@ -99,12 +108,12 @@ final class AeroSpaceConnection {
         conn.start(queue: .main)
     }
 
-    private func handshake(_ finish: @escaping (Result<Void, OpenError>) -> Void) {
+    private func handshake(_ finish: @escaping OpenCompletion) {
         guard let connection else { return }
         var version = Self.protocolVersion
         connection.send(content: Data(bytes: &version, count: 4), completion: .contentProcessed { error in
             if let error {
-                finish(.failure(.transport("\(error)")))
+                MainActor.assumeIsolated { finish(.failure(.transport("\(error)"))) }
             }
         })
         receiveExact(4) { data in
@@ -129,7 +138,7 @@ final class AeroSpaceConnection {
     // lost answer later can never be re-synchronized.
     func send(args: [String],
               coalescingKey: String? = nil,
-              completion: @escaping (Result<AeroSpaceAnswer, RequestError>) -> Void) {
+              completion: @escaping Completion) {
         guard !closed, connection != nil else {
             completion(.failure(.failed("connection closed")))
             return
@@ -198,7 +207,7 @@ final class AeroSpaceConnection {
     // forever. On success the server never answers the command itself; a
     // frame without "_event" is a subscribe error answer, which closes the
     // connection like any transport failure.
-    func subscribe(to events: [String], onEvent: @escaping ([String: Any]) -> Void) {
+    func subscribe(to events: [String], onEvent: @escaping @MainActor @Sendable ([String: Any]) -> Void) {
         guard !closed, let connection else { return }
         let body: [String: Any] = [
             "args": ["subscribe"] + events, "stdin": "",
@@ -209,7 +218,7 @@ final class AeroSpaceConnection {
         readEvents(onEvent)
     }
 
-    private func readEvents(_ onEvent: @escaping ([String: Any]) -> Void) {
+    private func readEvents(_ onEvent: @escaping @MainActor @Sendable ([String: Any]) -> Void) {
         receiveFrame { [weak self] data in
             guard let self, !self.closed else { return }
             guard let data,
@@ -254,12 +263,12 @@ final class AeroSpaceConnection {
         frame.append(payload)
         connection.send(content: frame, completion: .contentProcessed { [weak self] error in
             if let error {
-                self?.fail("send: \(error)")
+                MainActor.assumeIsolated { self?.fail("send: \(error)") }
             }
         })
     }
 
-    private func receiveFrame(_ completion: @escaping (Data?) -> Void) {
+    private func receiveFrame(_ completion: @escaping DataCompletion) {
         receiveExact(4) { [weak self] header in
             guard let self, !self.closed else { return }
             guard let header else {
@@ -279,19 +288,27 @@ final class AeroSpaceConnection {
         }
     }
 
-    private func receiveExact(_ length: Int, _ completion: @escaping (Data?) -> Void) {
+    private func receiveExact(_ length: Int, _ completion: @escaping DataCompletion) {
         guard let connection else {
             completion(nil)
             return
         }
         connection.receive(minimumIncompleteLength: length, maximumLength: length) { data, _, _, error in
-            guard error == nil, let data, data.count == length else {
-                completion(nil)
-                return
+            MainActor.assumeIsolated {
+                guard error == nil, let data, data.count == length else {
+                    completion(nil)
+                    return
+                }
+                completion(data)
             }
-            completion(data)
         }
     }
+}
+
+// Whether an open() attempt already reported its outcome: the state
+// handler, the handshake, and the open timeout all race to finish it.
+private final class OpenAttempt {
+    var finished = false
 }
 
 struct AeroSpaceAnswer {

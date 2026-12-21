@@ -48,8 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    override func observeValue(forKeyPath keyPath: String?, of object: Any?,
-                               change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+    nonisolated override func observeValue(forKeyPath keyPath: String?, of object: Any?,
+                                           change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         // KVO from an external `defaults write` can arrive off-main.
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -117,11 +117,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func scheduleRecovery() {
         guard permissionTimer == nil else { return }
         Log.write("event tap down or Accessibility not granted; polling to rebuild")
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
-            guard let self, AXIsProcessTrusted(), self.controller.start() else { return }
-            timer.invalidate()
-            self.permissionTimer = nil
-            Log.write("event tap running")
+        // Scheduled on the main run loop, so the block runs on main.
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, AXIsProcessTrusted(), self.controller.start() else { return }
+                self.permissionTimer?.invalidate()
+                self.permissionTimer = nil
+                Log.write("event tap running")
+            }
         }
     }
 }

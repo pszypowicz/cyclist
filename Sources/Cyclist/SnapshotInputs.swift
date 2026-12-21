@@ -8,7 +8,7 @@ import AppKit
 // queue. HARD RULE: nothing may ever DispatchQueue.main.sync INTO this
 // queue - sweeps begin by main.sync-ing OUT of it to capture inputs, and
 // the reverse direction would deadlock.
-enum SnapshotQueue {
+nonisolated enum SnapshotQueue {
     static let shared = DispatchQueue(
         label: "cz.szypowi.cyclist.snapshot", qos: .userInteractive)
 }
@@ -16,7 +16,7 @@ enum SnapshotQueue {
 // One app row of the capture: identity plus the mutable
 // NSRunningApplication facts frozen at capture time, so the sweep's filter
 // and classification cannot disagree about an app that hides mid-sweep.
-struct SnapshotApp {
+nonisolated struct SnapshotApp {
     let app: NSRunningApplication
     let name: String
     let isHidden: Bool
@@ -33,7 +33,7 @@ struct SnapshotApp {
 // previous snapshot's finish/commit, so a sweep always sees post-commit
 // recency - the guarantee that makes a quick tap's target rank first when
 // the switcher reopens immediately.
-struct SnapshotInputs {
+nonisolated struct SnapshotInputs {
     let apps: [SnapshotApp]
     let ranks: [Int: UInt64]
     let aerospace: AeroSpaceClient.WorkspaceSnapshot
@@ -47,7 +47,7 @@ struct SnapshotInputs {
     // runs under main.sync, where every wasted cycle blocks both main
     // and the snapshot queue). position(of:) is a linear scan; resolve
     // it once per app instead of twice per sort comparison.
-    static func capture(mru: MRUTracker, recency: WindowFocusTracker,
+    @MainActor static func capture(mru: MRUTracker, recency: WindowFocusTracker,
                         aerospace: AeroSpaceClient, includeApps: Bool = true) -> SnapshotInputs {
         let apps: [SnapshotApp] = !includeApps ? [] : NSWorkspace.shared.runningApplications.filter {
             $0.activationPolicy == .regular && !$0.isTerminated
@@ -72,7 +72,7 @@ struct SnapshotInputs {
 // sort is unstable, and untracked rows (rank 0) must keep their sweep
 // order instead of shuffling between snapshots. Shared by both list
 // providers.
-func sortedByRecency<Element>(_ items: [Element], ranks: [Int: UInt64],
+nonisolated func sortedByRecency<Element>(_ items: [Element], ranks: [Int: UInt64],
                               windowID: (Element) -> Int?) -> [Element] {
     items.enumerated().sorted { a, b in
         let rankA = windowID(a.element).flatMap { ranks[$0] } ?? 0

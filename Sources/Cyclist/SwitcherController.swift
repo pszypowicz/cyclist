@@ -324,7 +324,7 @@ final class SwitcherController {
             // session; the sweep reads whatever is captured at its start.
             aerospace.refresh()
             aerospace.kick()
-            runSweep(includeApps: true) { inputs in
+            runSweep(includeApps: true) { [weak self] inputs in
                 let entries = AppListProvider.snapshot(inputs: inputs)
                 return { [weak self] in self?.finishAppsSnapshot(entries, generation: generation) }
             }
@@ -336,7 +336,7 @@ final class SwitcherController {
     // on the serial snapshot queue, and the continuation it returns lands
     // back on main.
     private func runSweep(includeApps: Bool,
-                          sweep: @escaping (SnapshotInputs) -> () -> Void) {
+                          sweep: @escaping @Sendable (SnapshotInputs) -> @MainActor @Sendable () -> Void) {
         SnapshotQueue.shared.async { [weak self] in
             guard let self else { return }
             let inputs = DispatchQueue.main.sync {
@@ -454,7 +454,7 @@ final class SwitcherController {
     // session stays pending and presses accumulate.
     private func buildWindowsSnapshot(for app: NSRunningApplication, appName: String,
                                       generation: Int, attempt: Int) {
-        runSweep(includeApps: false) { inputs in
+        runSweep(includeApps: false) { [weak self] inputs in
             let snapshot = WindowListProvider.snapshot(for: app, appName: appName, inputs: inputs)
             return { [weak self] in
                 guard let self else { return }
@@ -946,9 +946,9 @@ final class SwitcherController {
             }
         } else if let element {
             AX.raise(element)
-            app.activate(options: [.activateIgnoringOtherApps])
+            app.activate()
         } else {
-            app.activate(options: [.activateIgnoringOtherApps])
+            app.activate()
         }
     }
 }

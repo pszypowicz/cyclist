@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 @_silgen_name("CGSMainConnectionID")
-private func CGSMainConnectionID() -> UInt32
+nonisolated private func CGSMainConnectionID() -> UInt32
 
 // The per-connection notification callback: (event id, payload, payload
 // length, context, connection id). The WindowServer invokes it on whichever
@@ -37,7 +37,7 @@ private let SLSRequestNotificationsForWindows =
 // lifetime and registrations are never torn down. Window events carry the
 // window id in the first 4 payload bytes; Space events carry the space id
 // in the first 8.
-private let notifyProc: ConnectionNotifyProc = { event, data, length, context, _ in
+nonisolated private let notifyProc: ConnectionNotifyProc = { event, data, length, context, _ in
     guard let context else { return }
     var windowID: UInt32 = 0
     var spaceID: UInt64 = 0
@@ -49,7 +49,7 @@ private let notifyProc: ConnectionNotifyProc = { event, data, length, context, _
     }
     let stream = Unmanaged<WindowServerEvents>.fromOpaque(context).takeUnretainedValue()
     if Thread.isMainThread {
-        stream.handle(event: event, windowID: windowID, spaceID: spaceID)
+        MainActor.assumeIsolated { stream.handle(event: event, windowID: windowID, spaceID: spaceID) }
     } else {
         DispatchQueue.main.async { stream.handle(event: event, windowID: windowID, spaceID: spaceID) }
     }

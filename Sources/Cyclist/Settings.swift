@@ -6,7 +6,7 @@ import Foundation
 // (AppDelegate observes the keys with side effects - the AeroSpace
 // bridge and the menu bar icon; the shortcut store below re-parses its
 // own).
-enum Settings {
+nonisolated enum Settings {
     static let appSwitcherKey = "appSwitcher"
     static let windowSwitcherKey = "windowSwitcher"
     static let showHiddenAppsKey = "showHiddenApps"
@@ -158,8 +158,8 @@ final class ShortcutSettings: NSObject {
         }
     }
 
-    override func observeValue(forKeyPath keyPath: String?, of object: Any?,
-                               change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+    nonisolated override func observeValue(forKeyPath keyPath: String?, of object: Any?,
+                                           change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         DispatchQueue.main.async { [self] in
             switchApps = Self.read(Settings.switchAppsShortcutKey)
             switchWindows = Self.read(Settings.switchWindowsShortcutKey)
