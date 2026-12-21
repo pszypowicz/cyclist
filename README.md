@@ -13,10 +13,10 @@ Cyclist is a keyboard-driven app switcher for macOS. It shows no thumbnails and 
 
 - Cyclist replaces the native Cmd+Tab switcher with a panel. The panel is a vertical, text-only list in most-recently-used app order. Every window gets its own row (`App - Window title`), so two Safari windows are two rows. Within an app, the rows are in the order in which you last used each window.
 - A quick tap of Cmd+Tab returns to the previous window, wherever that window is. The tap also switches between two windows of the same app, and between Spaces or AeroSpace workspaces.
-- Windows in other Spaces (native fullscreen included) also get their own rows. With the Screen Recording permission, these rows show the current titles. Without it, each row shows the last title that Cyclist saw while that window was visible. When you select one of these rows, Cyclist goes directly to its Space.
+- Windows in other Spaces (native fullscreen included) also get their own rows. If you enable "Live titles from other Spaces" and grant the Screen Recording permission, these rows show the current titles. If not, each row shows the last title that Cyclist saw while that window was visible. When you select one of these rows, Cyclist goes directly to its Space.
 - A second shortcut (Cmd+`) switches among the windows of the frontmost app in most-recently-used order. This list includes minimized windows and windows in other Spaces, native fullscreen included. The native window switcher skips those windows. A quick tap switches between the last two windows of the app.
-- If a shortcut press finds no windows, the panel still opens with one line that tells you so (`No windows found for Safari`). When you release the shortcut, the panel closes. If you released the shortcut already, the panel closes by itself after a short time. Without this line, a press with no windows looks the same as a press that Cyclist never received.
-- Ctrl+Left/Right moves through the native Spaces of the active display in Mission Control order. The active display is the display with the menu bar. This order includes user desktops and fullscreen Spaces. Each step is instant, with no animation. When Cyclist arrives on a desktop, it focuses the top window of that desktop. So a step away from a fullscreen app does not leave the menu bar of that app on the screen.
+- If a shortcut press finds nothing to switch to, the panel still opens with one line that tells you so (`No windows found for Safari`). When you release the shortcut, the panel closes. If you released the shortcut already, the panel closes by itself after a short time. Without this line, a press with no result looks the same as a press that Cyclist never received.
+- Ctrl+Left/Right moves through the native Spaces of the active display in Mission Control order. The active display is the display with the menu bar. This order includes user desktops and fullscreen Spaces. Each step is instant, with no animation. When Cyclist arrives on a desktop that has windows, it focuses the top window. So after a step away from a fullscreen app, a window on the new desktop has focus.
 - The Spaces swipe on the trackpad does the same navigation. The swipe uses three or four fingers, as set in System Settings > Trackpad > More Gestures. Cyclist intercepts the gesture before the Dock gets it, and moves one step without the animated transition. The system gesture must stay enabled, because macOS sends the gesture events only while it is enabled. When you disable the "Trackpad swipe navigation" setting, macOS gets the gesture again.
 - Each feature is optional. Separate settings disable the app switcher, the window switcher, keyboard Space navigation, and the trackpad swipe. When a shortcut is disabled, macOS gets its key press immediately. So you can use Cyclist as only a Space and workspace navigator, or as only a switcher.
 
@@ -29,13 +29,13 @@ Four settings control which windows and apps the panel shows:
 | "Show hidden apps" (Cmd+H)      | App switcher                     | On      |
 | "Show apps with no open window" | App switcher                     | Off     |
 
-Cyclist lists apps with no open window last, below a divider. When you select one of these apps, Cyclist acts like a click on its Dock icon, so the app opens a window again.
+Minimized windows are the windows in the Dock. Cyclist lists running apps with no open window last, below a divider. When you select one of these apps, Cyclist acts like a click on its Dock icon, so the app opens a window again.
 
 ## AeroSpace integration
 
-If [AeroSpace](https://github.com/nikitabobko/AeroSpace) is open, Cyclist can include its workspaces in Space navigation. The integration is opt-in. You enable it in Settings > AeroSpace, or with the `aerospaceIntegration` setting. When AeroSpace is not open or the integration is disabled, Cyclist immediately uses only native behavior.
+If [AeroSpace](https://github.com/nikitabobko/AeroSpace) is open, Cyclist can include its workspaces in Space navigation. The integration is opt-in. You enable it with the "AeroSpace integration" setting in Settings, or with the `aerospaceIntegration` key. When AeroSpace is not open, AeroSpace is disabled (`aerospace enable off`), or the integration is disabled, Cyclist immediately uses only native behavior.
 
-The workspaces take the place of the desktop that holds them in the Space order. Ctrl+Left/Right then moves through `workspace 1 ... workspace N, fullscreen Spaces` as one sequence. Cyclist sends each workspace step through the AeroSpace socket. A step from a fullscreen Space goes to the nearest workspace in this order.
+The workspaces take the place of the desktop that holds them in the Space order. Ctrl+Left/Right then moves through `workspace 1 ... workspace N, fullscreen Spaces` as one sequence. Cyclist sends each workspace step through the AeroSpace socket. When a step goes from a fullscreen Space to the workspaces, it stops on the adjacent workspace in the direction of the step.
 
 Windows in hidden workspaces show in the panel as `workspace N` rows. When you select one of these rows, Cyclist switches to that workspace.
 
@@ -67,7 +67,7 @@ While the panel is open (Cmd held):
 | Esc             | Cancel                          |
 | Release Cmd     | Switch to the selected item     |
 
-In the app switcher, the panel stays open after Quit and Close. Cyclist removes the affected rows and moves the selection to an adjacent row. If the panel shows apps with no open window and you close the last window of an app, Cyclist moves that app below the divider. This move occurs after the window really closes. In the window switcher, Quit closes the panel, because every row belongs to that app.
+In the app switcher, the panel stays open after Quit and Close if rows remain. Cyclist removes the affected rows and moves the selection to an adjacent row. If the panel shows apps with no open window and you close the last window of an app, Cyclist moves that app below the divider. This move occurs after the window really closes. In the window switcher, Quit closes the panel, because every row belongs to that app.
 
 ## Requirements
 
@@ -93,7 +93,7 @@ macOS gives the titles of windows in other Spaces only to apps that have the Scr
 To grant it:
 
 1. In Settings, enable "Live titles from other Spaces".
-2. Click the link to the Screen Recording pane. Settings shows this link while the grant is missing.
+2. Click "Open Pane" to open the Screen Recording pane. Settings shows this button while the grant is missing.
 3. Click + in the pane.
 4. Add Cyclist.
 
@@ -129,11 +129,11 @@ On first launch, Cyclist asks for the System & App Protection Override permissio
 
 Cyclist is in the menu bar and has no Dock icon. Its menu has Settings, About, and Quit. When you quit Cyclist, it removes its event taps and the native shortcuts return.
 
-The Settings window has the panel settings, trackpad swipe navigation, and a native Launch at Login setting. Launch at Login registers Cyclist in System Settings > General > Login Items. The menu bar icon is optional (Settings > General). If you hide the icon, hold the panel open and press `,` to open Settings. You can also relaunch Cyclist, because a relaunch always shows the Settings window. In that window, Cmd+Q quits Cyclist.
+The Settings window has the panel settings, trackpad swipe navigation, and a native Launch at Login setting. Launch at Login registers Cyclist in System Settings > General > Login Items. The menu bar icon is optional (Settings > General). If you hide the icon, hold the panel open and press `,` to open Settings. If you open Cyclist again while it is open, it shows the Settings window. In that window, Cmd+Q quits Cyclist.
 
 ## User defaults
 
-Cyclist keeps each setting in the standard user defaults, in the `cz.szypowi.cyclist` domain. The Settings window and `defaults write` change the same values. A change from `defaults write` applies immediately while Cyclist is open:
+Cyclist keeps each setting in the standard user defaults, in the `cz.szypowi.cyclist` domain. The Settings window and `defaults write` change the same values. A change from outside the Settings window, for example from `defaults write`, applies immediately while Cyclist is open:
 
 ```sh
 defaults write cz.szypowi.cyclist aerospaceIntegration -bool true
@@ -171,7 +171,7 @@ A string that breaks these rules is a hard error. Cyclist then quits and does no
 
 ## Known limitations
 
-- Cyclist consumes the Previous/Next Space shortcuts (Ctrl+Left/Right by default) for Space navigation. If you do not want both meanings, you can disable the equivalent Mission Control shortcuts. You can also disable "Keyboard Space navigation" in Settings. When you quit Cyclist, the native behavior returns. While Mission Control or App Exposé is open, macOS gets these shortcuts and the trackpad swipe. So they keep their native meaning inside Mission Control.
+- Cyclist consumes the Previous/Next Space shortcuts (Ctrl+Left/Right by default) for Space navigation. If you want these keys to have only the Cyclist meaning, you can disable the equivalent Mission Control shortcuts. You can also disable "Keyboard Space navigation" in Settings. When you quit Cyclist, the native behavior returns. While Mission Control or App Exposé is open, macOS gets these shortcuts and the trackpad swipe, so they keep their native meaning there.
 - Cyclist also consumes the Spaces swipe on the trackpad while "Trackpad swipe navigation" is enabled. If you disable that setting, the native animated swipe returns and Cyclist stays open. One swipe is one step. A long swipe does not move across several Spaces.
 - While a password field has secure input enabled, macOS does not send keystrokes to event taps. During that time, Cmd+Tab opens the native switcher.
 - The window switcher gets its rows for other Spaces from the window-server list. Their titles need the Screen Recording permission or an earlier sighting of the window. The rows for other Spaces in the app switcher have the same limit.
