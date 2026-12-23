@@ -15,7 +15,7 @@ Homebrew does not start the app, so open Cyclist after you install or upgrade it
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.svg">
-    <img src="docs/demo-light.svg" width="830" alt="Hold Cmd and press Tab to open a vertical text list. Some rows carry the tag 'other space'. The selection moves to a Safari window in a fullscreen Space. Release Cmd to jump to that Space.">
+    <img src="docs/demo-light.svg" width="830" alt="Hold Cmd and press Tab to open a vertical text list. Two Safari windows have their own rows, and one of them carries the tag 'other space'. The selection moves to that window, which is in a fullscreen Space. Release Cmd to jump to that Space.">
   </picture>
 </p>
 
